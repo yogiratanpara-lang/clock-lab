@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Replay real NFL endgames and test how clock decisions change the drive.">
+<title>Clock Lab | NFL endgame simulator</title><link rel="stylesheet" href="./style.css"></head>
+<body>
+<header class="mast wrap"><a href="./" class="wordmark">CLOCK<span>LAB</span></a><nav aria-label="App"><a href="#simulator">Simulator</a><a href="#evidence">Evidence</a></nav></header>
+<main class="wrap">
+<section class="intro"><p class="eyebrow">NFL ENDGAME SIMULATOR</p><h1>Every second counts<span>.</span></h1><p>Take over a real late-game drive. Trade a down for time, save a timeout, or run another play. See how each call changes your chances of getting into scoring position.</p></section>
+<section id="simulator" aria-label="Drive simulator">
+<div class="toolbar"><label for="scenario">2025 regular-season drive</label><select id="scenario" aria-label="Historical drive"><option>Loading drives…</option></select><button id="restart" type="button">Reset drive</button></div>
+<div id="loadError" role="alert" hidden></div>
+<div class="desk">
+<section class="broadcast" aria-label="Scoreboard and field">
+<div id="scoreboard" class="scoreboard"></div>
+<div class="turf" aria-label="Field position diagram"><div class="yards" aria-hidden="true"><span style="--line-spot:0">10</span><span style="--line-spot:1">20</span><span style="--line-spot:2">30</span><span style="--line-spot:3">40</span><span style="--line-spot:4">50</span><span style="--line-spot:5">40</span><span style="--line-spot:6">30</span><span style="--line-spot:7">20</span><span style="--line-spot:8">10</span></div><div class="target" aria-hidden="true"></div><div class="ball" id="ball" aria-hidden="true"></div></div>
+<div class="field-caption"><span id="spot">Ball position</span><span>Target · opponent 35</span></div>
+<div class="description"><h2 id="stateTitle">Manage the drive</h2><p id="stateDescription" aria-live="polite"></p><div id="actions" class="actions"></div></div>
+</section>
+<section class="forecast"><p class="eyebrow">DECISION COMPARISON</p><h2>Reach scoring position</h2><p>Share of simulated drives that reach the opponent’s 35 with a stopped clock or a timeout available, or score a touchdown.</p>
+<div id="forecast" aria-live="polite"></div>
+<div class="settings"><label for="tempo">Time to line up <output id="tempoValue" for="tempo"></output></label><input id="tempo" type="range" min="9" max="23" value="15">
+<label class="setting-check"><input id="context" type="checkbox"> Condition outcomes on down and distance</label>
+<p id="sensitivity"></p><table id="tempoAudit" class="tempo-audit" aria-label="Decision sensitivity at three hurry-up speeds"></table></div>
+</section>
+</div>
+<div class="audit">
+<section class="paper"><h2>Clock ledger</h2><p>See how each decision spent time and changed the next down.</p><ol id="ledger" aria-live="polite"></ol><button id="undo" type="button" disabled>Undo last call</button></section>
+<section class="paper"><h2>What happened in the game</h2><p id="game"></p><details id="historical"><summary>Reveal the historical drive</summary><p id="actual"></p><ol id="history"></ol></details></section>
+</div>
+</section>
+<section id="evidence" class="paper evidence"><p class="eyebrow">MODEL AUDIT</p><h2>Does game context improve the baseline?</h2><p>The check compares two ways to estimate the chance a single play gains the yards needed. A lower Brier score indicates better probability predictions on these held-out plays.</p><dl id="benchmark"></dl><p id="verdict"></p>
+<details><summary>Data and simulation assumptions</summary><ul><li>Outcome frequencies come from eligible fourth-quarter plays in the final two minutes of 2024 regular-season games. The benchmark uses the corresponding 2025 plays.</li><li>Eligible plays exclude penalties, aborted plays, kneels, and spikes. Pass calls include scrambles and sacks recorded as dropbacks.</li><li>After a selected call, each simulation follows the same rule: pass by default, then use a timeout or spike when the running clock is tight.</li><li>Live-play durations and hurry-up delays are assumptions. The simulation excludes penalty enforcement, defensive timeouts, kicking outcomes, overtime, and opponent possessions.</li><li>The historical replay shows the plays that happened. The simulated branches are estimates under the stated policy and do not establish what would have happened under a different call.</li></ul><p>Play-by-play from <a href="https://github.com/nflverse/nflverse-data/releases/tag/pbp">nflverse</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). Timing reference: <a href="https://operations.nfl.com/the-rules/nfl-rulebook/">NFL Rulebook</a>.</p></details>
+</section>
+</main><footer class="wrap"><span>Clock Lab</span><a href="https://github.com/yogiratanpara-lang/clock-lab">Source on GitHub</a></footer>
+<script type="module" src="./app.mjs"></script>
+</body></html>
