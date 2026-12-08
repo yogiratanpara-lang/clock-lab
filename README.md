@@ -1,45 +1,35 @@
-# Clock Lab
+# Catch Window · NFL Passing Observatory
 
-**[Play the public demo](https://yogiratanpara-lang.github.io/clock-lab/)**
+**[Open the live demo](https://yogiratanpara-lang.github.io/clock-lab/)**
 
-An interactive NFL endgame simulator. Take over a real 2025 drive, choose a call, and audit how it changes the game clock, down, and field position. Open **BAL vs PIT · Week 18 · 0:47** first. Reveal the recorded drive after trying your own decisions.
+Catch Window scores individual NFL targets, then decomposes a quarterback–receiver pairing’s catch rate into two changes:
 
-## How it works
+1. **Throw mix** · Expected catch rate for the selected targets minus league-wide expected catch rate.
+2. **Results above expectation** · Observed catch rate minus expected catch rate for the same targets.
 
-1. A Python pipeline filters nflverse play-by-play and compacts it into empirical outcome distributions, held-out metrics, and 23 historical scenarios.
-2. A deterministic JavaScript state machine applies clock, possession, and down transitions. The clock ledger shows modeled seconds to snap and seconds of live play separately.
-3. The browser runs 1,500 seeded rollouts per legal call using shared random draws across actions. Each call uses the same continuation policy. The tempo control changes the assumed time to line up after an in-bounds play.
-4. Success means a touchdown or reaching the opponent's 35 with the clock stopped or a timeout in hand. Reaching the target is a proxy for setting up an attempt. Kicks and wins are outside the modeled outcome.
+The **Target Atlas** lets you isolate depth and direction. Every zone opens the underlying plays. Inspect one to compare it with similar observed throws and see how its modeled completion probability moves when you change its depth by five yards. Numbers describe the selected sample and joint outcomes. They do not identify which player caused the result.
 
-### Held-out benchmark
+## Model evaluation
 
-| Dataset | Eligible plays | Games represented |
-| --- | ---: | ---: |
-| 2024 regular season | 1,491 | 260 |
-| 2025 regular season | 1,431 | 246 |
+| Metric | Constant 2024 rate | Charted-throw model |
+|---|---:|---:|
+| Brier loss | 0.21996 | 0.19632 |
+| Log loss | 0.63182 | 0.57957 |
 
-On the 2025 holdout, the action-only baseline scored **0.18080 Brier loss** versus **0.18195** using action, down group, and distance group. Lower is better. This score measures one-play threshold conversion probabilities, so it does not validate a whole-drive rollout. The app defaults to the baseline and lets users explore the context model, which fell back to the broad group on 17 of 1,431 held-out plays. Groups need 25 observations to be selectable. The pool counts are fit only on 2024 and train/test games are disjoint. The distance threshold is applied to the full empirical yard distribution.
+A regularized logistic regression is fitted on **16,817 targets from 272 games in 2024** and scored on **16,413 targets from 272 separate games in 2025**. The baseline predicts the 2024 completion rate for every throw. The pipeline excludes targets with missing IDs or required charting, penalties, sacks, spikes and two-point attempts. The ledger identifies each throw by game and source play ID. Skipped rows are reported in `targets.json`. The browser uses a reproducible cluster bootstrap over games to show how much the observed gap can vary. Probability estimates are held fixed during resampling.
 
-### Assumptions
-
-The model starts in the final two minutes of regulation, with the offense trailing by at most three and taking over after a change of possession. Eligible model rows are final-two-minute fourth-quarter plays. The model treats recorded dropbacks (including scrambles and sacks) as pass calls and uses observed out-of-bounds flags. It approximates the live-play time and hurry-up interval. It omits defensive timeouts, penalty enforcement, kicks, and opponent possessions. Observational play outcomes reflect historical play-selection and team differences. Rollout comparisons are estimates under the model and continuation policy. Recorded outcomes are shown separately.
+The model uses air yards, charted direction, down, distance and field position. It learns no player-specific parameters. Public play-by-play does not include exact ball placement or defender separation for this dataset. The depth comparison is a sensitivity calculation holding the other recorded inputs constant. It does not establish how changing the throw would have affected the play.
 
 ## Reproduce
 
-Download the 2024 and 2025 regular-season-plus-postseason CSV releases from [nflverse](https://github.com/nflverse/nflverse-data/releases/tag/pbp), then run:
-
 ```sh
-python3 build_data.py play_by_play_2024.csv.gz play_by_play_2025.csv.gz
-node --test engine.test.mjs
+curl -fLO https://github.com/nflverse/nflverse-data/releases/download/pbp/play_by_play_2024.csv.gz
+curl -fLO https://github.com/nflverse/nflverse-data/releases/download/pbp/play_by_play_2025.csv.gz
+python3 build.py play_by_play_2024.csv.gz play_by_play_2025.csv.gz
+node --test metrics.test.mjs
 python3 -m http.server 8000
 ```
 
-The local server is optional for development. The public demo uses relative URLs and needs no backend or API key.
+The local server is optional for development. The public site opens directly over HTTPS. No API key or account is required.
 
-## Data credits
-
-The compact dataset is derived from [nflverse play-by-play](https://github.com/nflverse/nflverse-data/releases/tag/pbp), licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changes are filtering, grouping, and schema reduction as implemented in `build_data.py`. Timing reference: [NFL Rulebook](https://operations.nfl.com/the-rules/nfl-rulebook/).
-
-## Interview walkthrough
-
-Open the Baltimore–Pittsburgh drive at 0:47. Make a call, read the clock ledger, and compare legal actions at three hurry-up speeds. Explain the coaching trade-off as a decision under uncertainty. Then show the held-out Brier scores and why the lower-complexity baseline ships by default. End by distinguishing the modeled target from the actual drive result.
+Data derived from [nflverse play-by-play](https://github.com/nflverse/nflverse-data/releases/tag/pbp) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), filtered and transformed by the build script. The repository keeps its original URL so previous links continue to resolve.
